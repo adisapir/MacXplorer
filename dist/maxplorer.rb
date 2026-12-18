@@ -1,6 +1,6 @@
 cask "maxplorer" do
   version "1.10"
-  sha256 "70ff115b587cc8af2f326a1a81ccce2ad241f29f372834ee4c376a6601d2417d"
+  sha256 "81a4e4a03dc65287b339d2e2c8467e699268255000b832435cccf5668263775b"
 
   url "https://doccolabs.com/downloads/maxplorer-#{version}.dmg"
   name "MaXplorer"
