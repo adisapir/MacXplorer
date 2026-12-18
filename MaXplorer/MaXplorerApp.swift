@@ -5,6 +5,7 @@ import SwiftTerm
 @main
 struct MaXplorerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var updater = MacAppUpdateController()
     @StateObject private var tabs = BrowserTabsViewModel()
     @StateObject private var settings = AppSettings()
 
@@ -45,6 +46,16 @@ struct MaXplorerApp: App {
                 Button("About MaXplorer") {
                     model.showAbout()
                 }
+                Button("Check for Updates…") {
+                    updater.checkForUpdates()
+                }
+                .disabled(updater.isBusy)
+                #if DEBUG
+                Button("Preview Update Dialog…") {
+                    updater.previewUpdate()
+                }
+                .disabled(updater.isBusy)
+                #endif
             }
 
             CommandGroup(replacing: .newItem) {

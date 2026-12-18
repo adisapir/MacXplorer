@@ -1,5 +1,10 @@
 # Change Log
 
+## 2026-12-18 — v1.10
+
+- Added in-app support for checking for and downloading new versions.
+- Added Homebrew support for installing and upgrading MaXplorer.
+
 ## 2026-10-13 — v1.09
 
 - Added Finder tag color dots to file and folder icons.

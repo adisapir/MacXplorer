@@ -15,3 +15,12 @@ xcuserdata/
 # dist/
 dist/Maxplorer.xcarchive/*
 dist/Maxplorer.app/*
+
+# Local signing and build diagnostics
+dist/MaXplorer.xcarchive/
+dist/MaXplorer.app/
+dist/archive.log
+.env
+.env.local
+*.p8
+*.p12

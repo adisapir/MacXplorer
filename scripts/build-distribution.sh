@@ -6,8 +6,8 @@
 # the repo's ./dist folder:
 #
 #   dist/MaXplorer.app          - the built application bundle
-#   dist/MaXplorer-<version>.dmg - a compressed disk image with an /Applications shortcut
-#   dist/MaXplorer-<version>.dmg.sha256 - checksum for the disk image
+#   dist/maxplorer-<version>.dmg - a compressed disk image with an /Applications shortcut
+#   dist/maxplorer-<version>.dmg.sha256 - checksum for the disk image
 #   dist/MaXplorer.xcarchive    - the Xcode archive (intermediate, kept for symbolication)
 #
 # Usage:
@@ -67,19 +67,20 @@ esac
 
 # --- Clean & prepare ---------------------------------------------------------
 log "Preparing ${DIST_DIR}"
-rm -rf "${DIST_DIR}"
+rm -rf "${ARCHIVE_PATH}" "${DIST_DIR}/${APP_NAME}"
 mkdir -p "${DIST_DIR}"
 
 # --- Resolve version ---------------------------------------------------------
 log "Reading build settings"
 BUILD_SETTINGS="$(xcodebuild -project "${PROJECT_PATH}" -scheme "${SCHEME}" \
-  -configuration "${CONFIGURATION}" -showBuildSettings 2>/dev/null || true)"
-get_setting() { printf '%s\n' "${BUILD_SETTINGS}" | awk -F' = ' "/ $1 = /{print \$2; exit}"; }
+  -configuration "${CONFIGURATION}" -showBuildSettings)"
+get_setting() { awk -v key="$1" '$1 == key && $2 == "=" { print $3; exit }' <<< "$BUILD_SETTINGS"; }
 
-MARKETING_VERSION="$(get_setting MARKETING_VERSION)"; MARKETING_VERSION="${MARKETING_VERSION:-1.0}"
+MARKETING_VERSION="$(get_setting MARKETING_VERSION)"
+[[ "$MARKETING_VERSION" =~ ^[0-9]+\.[0-9]{2}$ ]] || die "Expected version X.YY"
 BUILD_NUMBER="$(get_setting CURRENT_PROJECT_VERSION)"; BUILD_NUMBER="${BUILD_NUMBER:-1}"
 VERSION="${MARKETING_VERSION}"
-DMG_NAME="${PROJECT_NAME}-${VERSION}.dmg"
+DMG_NAME="maxplorer-${VERSION}.dmg"
 DMG_PATH="${DIST_DIR}/${DMG_NAME}"
 log "Building ${PROJECT_NAME} ${VERSION} (build ${BUILD_NUMBER}), configuration ${CONFIGURATION}"
 
@@ -92,7 +93,7 @@ xcodebuild archive \
   -destination 'generic/platform=macOS' \
   -archivePath "${ARCHIVE_PATH}" \
   ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} \
-  | grep -E '^(=== |\*\* |CompileSwift|Ld |CodeSign|error:|warning:)' || true
+  | tee "${DIST_DIR}/archive.log"
 
 ARCHIVED_APP="${ARCHIVE_PATH}/Products/Applications/${APP_NAME}"
 [ -d "${ARCHIVED_APP}" ] || die "Archive did not produce ${APP_NAME}. Check signing settings (try SIGN=adhoc)."
@@ -100,6 +101,12 @@ ARCHIVED_APP="${ARCHIVE_PATH}/Products/Applications/${APP_NAME}"
 # --- Extract the .app --------------------------------------------------------
 log "Copying ${APP_NAME} into dist/"
 cp -R "${ARCHIVED_APP}" "${DIST_DIR}/${APP_NAME}"
+
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  APP="${DIST_DIR}/${APP_NAME}"
+  codesign --force --options runtime --timestamp --sign "${SIGN_IDENTITY:-Developer ID Application}" "$APP"
+  codesign --verify --deep --strict "$APP"
+fi
 
 # --- Build the .dmg ----------------------------------------------------------
 log "Creating ${DMG_NAME}"
@@ -116,9 +123,17 @@ hdiutil create \
   -ov \
   "${DMG_PATH}" >/dev/null
 
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$DMG_PATH"
+  xcrun stapler validate "$DMG_PATH"
+fi
+
+cp -f "$DMG_PATH" "$DIST_DIR/maxplorer.dmg"
 # --- Checksum ----------------------------------------------------------------
 log "Writing checksum"
-( cd "${DIST_DIR}" && shasum -a 256 "${DMG_NAME}" > "${DMG_NAME}.sha256" )
+( cd "${DIST_DIR}" && shasum -a 256 "${DMG_NAME}" > "${DMG_NAME}.sha256"
+  shasum -a 256 "$DMG_NAME" maxplorer.dmg > SHA256SUMS.txt )
 
 # --- Summary -----------------------------------------------------------------
 log "Distribution ready in ${DIST_DIR}:"
