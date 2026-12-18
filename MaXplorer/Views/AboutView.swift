@@ -41,10 +41,24 @@ struct AboutView: View {
 
                 actions
 
-                Text("MaXplorer - Crafted by Adi Sapir (github.com/adisapir)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
+                VStack(spacing: 7) {
+                    Text("Created by Adi Sapir")
+                        .foregroundStyle(.secondary)
+
+                    Link(destination: URL(string: "https://www.doccolabs.com/apps/maxplorer/")!) {
+                        HStack(spacing: 7) {
+                            Image(.doccolabsLogo)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 22, height: 22)
+                                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                                .accessibilityHidden(true)
+                            Text("doccolabs.com/apps/maxplorer")
+                        }
+                    }
+                }
+                .font(.caption2)
+                .padding(.top, 4)
             }
             .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
